@@ -8,25 +8,7 @@ A serverless, near-real-time BigQuery FinOps pipeline and Antigravity CLI (`/sta
 
 ## Architecture & Data Flow
 
-```mermaid
-flowchart LR
-  AG["Google Antigravity<br/>(App / IDE / CLI)"] -->|"inference_response logs"| Sink["Cloud Logging Sink<br/>(Partitioned)"]
-  Sink -->|"Streaming (~3s)"| Raw["ag_finops_raw.<br/>businessaicode_googleapis_com_<br/>inference_response"]
-  Raw -->|"5-min Incremental MV"| MV["ag_finops.<br/>mv_user_tokens_daily"]
-
-  PriceSrc["Cloud Billing Pricing Export<br/>(or Day-1 v1beta API Bootstrap)"] -->|"Daily / Bootstrap"| PriceCache["ag_finops.<br/>dim_sku_unit_prices_cache<br/>+ dim_auto_model_sku_map_cache"]
-
-  MV --> Attr["ag_finops.<br/>v_user_cost_attribution_daily"]
-  PriceCache --> Attr
-
-  Attr --> BIView["ag_finops.<br/>v_report_user_model_daily"]
-  Attr --> Guard["ag_finops.<br/>v_unmapped_model_tokens"]
-  Attr -->|"Optional Step 5"| Recon["ag_finops.<br/>v_reconciliation_model_daily"]
-
-  BIView --> Looker["Looker Studio / Looker<br/>(3-Page FinOps Dashboard)"]
-  BIView -->|"SESSION_USER() Filter"| MyView["ag_finops.<br/>v_my_usage_summary"]
-  MyView -->|"5-min Cached Async Refresh"| Statusline["Antigravity CLI<br/>/statusline (statusline.sh)"]
-```
+![Antigravity Per-User Cost Attribution Architecture](docs/architecture.svg)
 
 ### What This Toolkit Accomplishes
 - **Near-real-time attribution:** Streams `inference_response` logs straight into a partitioned BigQuery table and aggregates them every 5 minutes in an incremental Materialized View (`mv_user_tokens_daily`).
