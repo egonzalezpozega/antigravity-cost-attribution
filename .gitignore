@@ -1,0 +1,5 @@
+# Generated pricing bootstrap & BigQuery schema exports
+*.ndjson
+raw_schema*.json
+.DS_Store
+__pycache__/
